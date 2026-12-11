@@ -5,7 +5,7 @@
 // Tracked movies come from Firestore (private/tracked), written by the private app repo.
 // Run with --dry to print results without Firestore or push.
 import { getJson, setJson } from "./lib/fire.mjs";
-import { getDevices, sendPush } from "./lib/push.mjs";
+import { getDevices, initPush, sendPush } from "./lib/push.mjs";
 
 const DRY = process.argv.includes("--dry");
 const SITE = "https://www.galaxytheatres.com";
@@ -161,8 +161,12 @@ for (const d of dates) {
   for (const m of parseDay(html, d)) {
     const t = matchTracked(m.title, tracked);
     if (!t) { unmatched.add(m.title); continue; }
+    const exact = norm(m.title) === norm(t.title);
     const entry = (byMovie[t.id] ||= { id: t.id, title: t.title, galaxyTitle: m.title, link: m.link, shows: [] });
-    entry.shows.push(...m.shows);
+    if (exact && m.link) { entry.link = m.link; entry.galaxyTitle = m.title; }
+    // Special screenings (fan events, insider screenings) are listed under their own title.
+    const event = exact ? null : m.title.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    entry.shows.push(...m.shows.map((s) => (event ? { ...s, event } : s)));
   }
   await sleep(250);
 }
@@ -185,6 +189,7 @@ if (DRY) {
 }
 
 await setJson("public/showtimes", payload);
+await initPush();
 
 // ---------- alerts ----------
 const state = await getJson("private/watchState", null);
