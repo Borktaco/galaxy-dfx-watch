@@ -1,0 +1,13 @@
+{
+  "name": "galaxy-dfx-watch",
+  "private": true,
+  "type": "module",
+  "description": "Checks Galaxy Theatres showtimes and sends web push alerts for new DFX showings.",
+  "scripts": {
+    "watch": "node galaxy-watch.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "web-push": "^3.6.7"
+  }
+}
